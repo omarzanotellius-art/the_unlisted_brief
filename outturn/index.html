@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, follow">
+<title>From PPA to plant output, with AI · Outturn</title>
+
+<style>
+/* Fonts served with the page (SIL Open Font License 1.1; licences in fonts/). No third-party requests. */
+@font-face{font-family:'Epilogue';font-style:normal;font-weight:300;font-display:swap;src:url(fonts/epilogue-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:'Epilogue';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/epilogue-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Epilogue';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/epilogue-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Epilogue';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/epilogue-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/space-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Mono';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/space-mono-latin-700-normal.woff2) format('woff2')}
+
+/* VOICE an asset manager's PPA desk: where the plant stands against the contract's pace, read in five seconds
+   IDEA the yearly PPA amount spread over the year by typical seasonal shares = a running PPA budget
+   PICTURE top row (PPA compliance, quarterly results with chevrons), stock-style revenue line, slide panel (energy / availability / gap bridge), events
+   COLOUR OnToken: cream page, white panels, navy ink, blue actual, slate pace, green above, red below, amber event
+   TYPE Epilogue for figures, Plus Jakarta Sans for labels */
+:root{color-scheme:light;
+ --bg:#F5F2EE;--ink:#0F1E38;--soft:#4A5568;--panel:#FFFFFF;--rule:rgba(15,30,56,.18);--chipline:rgba(15,30,56,.25);
+ --link:#7A5A40;--btn:#0F1E38;--btntext:#FFFFFF;--paper:#FBF8F3;
+ --blue:#1D6FA8;--ref:#9AA6B2;--tint:#EEF1F4;--ok:#2D7D62;--bad:#C0392B;--amb:#B45309;--band:#FAF8F5;--bud:#4A5568;
+ --serif:'Epilogue',Georgia,'Times New Roman',serif;--sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+ --bg:#14171C;--ink:#ECE7DF;--soft:#A8B0BC;--panel:#1C2027;--rule:rgba(236,231,223,.18);--chipline:rgba(236,231,223,.28);
+ --link:#D9BE8C;--btn:#D9BE8C;--btntext:#14171C;--paper:#232831;
+ --blue:#4A9FD4;--ref:#5D6F86;--tint:#262C35;--ok:#5FC49E;--bad:#F07A6C;--amb:#F0A45C;--band:#181C22;--bud:#9AAAC0}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(2.5vw,12px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0 10px}
+.top h1{font:400 clamp(22px,2.4vw,28px)/1.1 Epilogue,sans-serif;letter-spacing:-.01em;margin:0}
+.top p{margin:2px 0 0;color:var(--soft);font-size:13px}
+.asof{display:inline-block;font-size:12.5px;background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:2px 8px;margin-top:4px}
+.asof::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.seg{display:flex;gap:4px}
+.seg button,.nav button{font:14px "Plus Jakarta Sans",sans-serif;min-height:40px;padding:6px 14px;border-radius:2px;border:.5px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.note{background:var(--tint);font-size:13px;padding:6px 10px;border-radius:2px;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:12px 14px}
+.card .l{font-size:13.5px;color:var(--soft)}
+.card .d{font:300 clamp(30px,3.2vw,42px)/1.1 Epilogue,sans-serif;letter-spacing:-.02em;white-space:nowrap;margin:2px 0}
+.card .st{font-size:13px;font-weight:600}
+.up .d,.up .st{color:var(--ok)}.dn .d,.dn .st{color:var(--bad)}.nt .d{color:var(--ink)}.nt .st{color:var(--soft)}
+.card .r{font-size:12.5px;color:var(--soft);margin-top:2px}
+.pbar{position:relative;height:10px;background:var(--tint);border-radius:2px;margin:9px 0 3px}
+.pbar .f{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--blue)}
+.dn .pbar .f{background:var(--bad)}.up .pbar .f{background:var(--ok)}
+.pbar .m{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.pl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--soft)}
+.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:10px 0 12px;background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:5px}
+.mo{text-align:center;font-size:12px;color:var(--soft)}
+.mo i{display:block;margin:2px auto 0;width:34px;max-width:100%;height:16px;border-radius:2px;font:600 11px/16px "Plus Jakarta Sans",sans-serif;font-style:normal;color:#fff}
+.mo i.up{background:var(--ok)}.mo i.dn{background:var(--bad)}.mo i.na{background:transparent;border:.5px dashed var(--rule)}
+.mo b{display:block;font-weight:400;font-size:10.5px;color:var(--amb);height:14px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.panel{background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:12px 14px 10px;display:flex;flex-direction:column}
+.panel h2{font:400 17px/1.2 Epilogue,sans-serif;margin:0}
+.panel .s{font-size:12.5px;color:var(--soft)}
+.tick{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 2px}
+.tick .big{font:300 clamp(30px,3vw,40px)/1.1 Epilogue,sans-serif;letter-spacing:-.02em}
+.tick .ch{font-weight:600;font-size:15px}
+.fig{position:relative;height:300px;flex:1 0 auto}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+svg text{font:11.5px "Plus Jakarta Sans",sans-serif;fill:var(--soft)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;padding:6px 8px;border-radius:2px;white-space:nowrap;display:none}
+.qrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px;padding:0 14px 0 52px;text-align:center}
+.q{border-top:2px solid var(--rule);padding-top:4px;font-size:12.5px}
+.q .h{color:var(--soft)}.q .v{font-weight:600;font-size:14px}.q .c{font-weight:600}
+.q .c.up{color:var(--ok)}.q .c.dn{color:var(--bad)}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--soft);margin-top:4px}
+.lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c);vertical-align:-1px}
+.lg span.ln::before{height:3px;width:14px;vertical-align:2px}
+.lg span.dash::before{height:0;width:14px;border-top:2px dashed var(--c);background:none;vertical-align:3px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nav{display:flex;gap:4px;align-items:center}
+.nav button{min-width:40px;padding:6px 10px}.nav button:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.dots button{width:28px;height:28px;border:0;background:none;cursor:pointer;padding:0;display:grid;place-items:center}
+.dots button::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--rule)}
+.dots button[aria-current=true]::after{background:var(--ink)}
+.slide{display:none;flex-direction:column;flex:1}.slide.on{display:flex}
+.comp{display:grid;gap:8px;margin-top:6px}
+.crow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:.5px solid var(--rule);padding:6px 2px;font-size:14px}
+.crow:last-child{border-bottom:0}
+.crow b{font-weight:600;white-space:nowrap}.crow b.ok{color:var(--ok)}.crow b.bad{color:var(--bad)}
+.gauge{position:relative;height:18px;background:var(--tint);border-radius:2px;margin:6px 0 2px}
+.gauge .f{position:absolute;inset:0 auto 0 0;background:var(--ok);border-radius:2px}
+.gauge .t{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}.gauge .t.hi{background:var(--bad)}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+.log{background:var(--panel);border:.5px solid var(--rule);border-radius:2px;margin:12px 0 20px}
+.log h2{font:400 17px/1.2 Epilogue,sans-serif;margin:0;padding:10px 12px 4px}
+.log table{width:100%;border-collapse:collapse;font-size:13px}
+.log td,.log th{padding:7px 12px;border-top:.5px solid var(--rule);vertical-align:top;text-align:left}
+.log th{font-weight:600;color:var(--soft);font-size:12.5px}
+.log td.d{color:var(--soft);white-space:nowrap}
+.tg{display:inline-block;font-size:11.5px;padding:0 6px;border-radius:2px}
+.tg.ex{background:var(--tint);color:var(--blue)}.tg.no{background:rgba(192,57,43,.10);color:var(--bad)}.tg.am{background:rgba(180,83,9,.10);color:var(--amb)}
+
+.risk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.rk{background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:12px 14px}
+.rk h3{font:400 16px/1.2 Epilogue,sans-serif;margin:0 0 2px}
+.rk .cl{font-size:12px;color:var(--soft)}
+.rk .big{font:300 clamp(30px,3vw,40px)/1.1 Epilogue,sans-serif;letter-spacing:-.02em;margin:6px 0 0}
+.rk .big small{font:500 14px "Plus Jakarta Sans",sans-serif;color:var(--soft);margin-left:6px;letter-spacing:0}
+.rg{position:relative;height:16px;background:var(--tint);border-radius:2px;margin:10px 0 2px}
+.rg .z{position:absolute;inset:0 auto 0 0;background:rgba(192,57,43,.10);border-radius:2px 0 0 2px}
+.rg .f{position:absolute;top:4px;bottom:4px;left:0;background:var(--ok);border-radius:2px}
+.rg .t{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--bad)}
+.rgl{position:relative;height:16px;font-size:11.5px;color:var(--soft)}
+.rgl span{position:absolute;transform:translateX(-50%);white-space:nowrap}.rgl span:first-child{transform:none}
+.kv{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-top:.5px solid var(--rule);padding:6px 0 0;margin-top:6px;font-size:13.5px}
+.kv b{font-weight:600;white-space:nowrap}
+.yrs{display:inline-flex;gap:4px;vertical-align:-2px}.yrs i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--bad)}.yrs i.on{background:var(--bad)}
+.stake{font:300 clamp(30px,3vw,40px)/1.1 Epilogue,sans-serif;color:var(--ink);margin:6px 0 0}
+.chips{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.chip{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;border-left:3px solid var(--amb);background:rgba(180,83,9,.06);padding:5px 8px;border-radius:0 2px 2px 0}
+.chip.ns{border-left-color:var(--ref)}
+.chip span:last-child{color:var(--soft);font-size:12px;text-align:right;flex:0 0 auto;max-width:46%}
+.wf text.v{font-weight:600;fill:var(--ink)}
+
+@media(max-width:620px){.risk{grid-template-columns:minmax(0,1fr)}}
+.qh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.qt{font:500 15px "Plus Jakarta Sans",sans-serif;margin-top:6px}
+.qd{font-weight:600;font-size:14px}.qd.up{color:var(--ok)}.qd.dn{color:var(--amb)}
+.qwrap{position:relative;margin-top:14px;padding-left:44px}
+.qax{position:absolute;inset:0}
+.qg{position:absolute;left:44px;right:0;height:0;border-top:.5px solid var(--rule)}.qg span{position:absolute;right:calc(100% + 6px);top:-8px;font-size:11px;color:var(--soft);white-space:nowrap}
+.qhist{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:162px}
+.qhist button{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font:11px "Plus Jakarta Sans",sans-serif;color:var(--soft)}
+.qhist .ql{display:block;height:20px;line-height:20px}.qhist .qb{position:relative;width:72%;display:flex;align-items:flex-end;margin-bottom:0}.qhist .qb i{display:block;width:100%;border-radius:2px 2px 0 0}.qhist .qb u{position:absolute;left:-12%;right:-12%;height:0;border-top:2.5px solid var(--bud)}.qhist button[aria-current=true] .qb i{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--ink)}.qhist .qv{font-size:11px;margin-bottom:2px}
+.qhist button i.up{background:var(--ok)}.qhist button i.dn{background:var(--amb)}
+.qhist button[aria-current=true]{color:var(--ink);font-weight:600}
+.facts{margin-top:14px;background:var(--tint);border-radius:2px;padding:10px 12px}
+.fh{font:400 15px/1.2 Epilogue,sans-serif;margin-bottom:6px}
+.fg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+.fg span{display:block;font-size:11.5px;color:var(--soft)}.fg span span{display:inline}.fg b{font-weight:600;font-size:13.5px}
+@media(max-width:620px){.fg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.info{position:relative;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--soft);color:var(--soft);font:600 11px/1 "Plus Jakarta Sans",sans-serif;font-style:normal;cursor:help;vertical-align:2px;margin-left:4px}
+.info .itip{display:none;position:absolute;left:0;top:calc(100% + 6px);width:min(300px,70vw);background:var(--ink);color:var(--bg);font:400 12.5px/1.45 "Plus Jakarta Sans",sans-serif;padding:8px 10px;border-radius:2px;z-index:5;text-align:left}
+.info:hover .itip,.info:focus .itip{display:block}
+.snav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;background:var(--tint);border-radius:2px;padding:2px 4px}
+.snav>button{font:13px "Plus Jakarta Sans",sans-serif;min-height:36px;padding:4px 10px;border:0;background:none;color:var(--ink);cursor:pointer}
+.snav>button:hover{color:var(--ink)}
+.snav .dots{margin-top:0}
+[hidden]{display:none!important}
+.start{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:22px 20px}.start .go{margin-top:0}.start .hint{margin-left:0}
+.hint{font-size:13px;color:var(--soft)}
+.sync{background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:22px 20px;margin-top:6px}
+.sync .sh{display:flex;gap:12px;align-items:center;margin-bottom:16px}.sync b{display:block;font:400 18px Epilogue,sans-serif}.sync small{color:var(--soft);font-size:12.5px}
+.prog.big{height:10px}
+.inbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.inp{display:flex;align-items:center;gap:10px;background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:6px 12px 6px 6px;opacity:0;transform:translateY(-6px);transition:opacity .4s,transform .4s,border-color .4s}
+.inp.in{opacity:1;transform:none}
+.inp b{display:block;font-weight:600;font-size:13.5px}.inp small{display:block;font-size:12px;color:var(--soft)}
+.inp .fi{width:28px;height:34px;font-size:9px;color:#fff}
+.mi{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--blue)}
+@media(prefers-reduced-motion:reduce){.inp{transition:none}}
+#cur{position:fixed;left:0;top:0;z-index:50;pointer-events:none;transition:transform .8s cubic-bezier(.4,.1,.2,1),opacity .3s;opacity:0}
+#cur.on{opacity:1}#cur svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+#cur i{position:absolute;left:-10px;top:-10px;width:24px;height:24px;border-radius:50%;background:rgba(29,111,168,.35);transform:scale(0);opacity:0}
+#cur.click i{animation:clk .45s ease-out}@keyframes clk{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.8);opacity:0}}
+#cur.press svg{transform:scale(.88)}
+.apbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:14px;background:#0F1E38;color:#F5F2EE;border-radius:2px;padding:6px 8px 6px 14px;font-size:13px;box-shadow:0 6px 18px rgba(15,30,56,.25);max-width:calc(100vw - 24px);flex-wrap:wrap}
+.apbar #apst::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#5FC49E;margin-right:8px;vertical-align:0}
+.apbar.paused #apst::before{background:#F0A45C}.apbar.done #apst::before{background:#9AA6B2}
+.apb{display:flex;gap:4px}.apb button{font:500 13px "Plus Jakarta Sans",sans-serif;min-height:34px;padding:4px 10px;border-radius:2px;border:.5px solid rgba(245,242,238,.35);background:transparent;color:#F5F2EE;cursor:pointer}
+.apb button:hover{background:rgba(245,242,238,.12)}
+.chip.fly{transition:transform .9s cubic-bezier(.4,.1,.2,1)}
+
+.zone{background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:14px}
+.zh{font:400 16px Epilogue,sans-serif;margin-bottom:10px}
+.drop{border:2px dashed var(--rule);border-radius:4px;min-height:150px;display:grid;place-items:center;transition:background .2s,border-color .2s;cursor:pointer}
+.drop.over{border-color:var(--blue);background:var(--tint)}
+.drop.done{border-style:solid;border-color:var(--ok);cursor:default}
+.dz{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--soft);text-align:center}
+.dz b{color:var(--ink);font-weight:600}.dz small{font-size:12px}
+.dz.ok{flex-direction:row;gap:12px;text-align:left;padding:0 14px}.dz.ok small{display:block}
+.fi{display:inline-grid;place-items:center;width:34px;height:42px;border-radius:2px;background:#C0392B;color:#fff;font:600 10px "Plus Jakarta Sans",sans-serif;flex:none}
+.okm{color:var(--ok);font-size:22px;font-weight:600}
+.tray{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:52px;flex-wrap:wrap}.tl{font-size:12px;color:var(--soft)}
+.chip{display:inline-flex;align-items:center;gap:8px;font:500 13px "Plus Jakarta Sans",sans-serif;color:var(--ink);background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:4px 10px 4px 4px;cursor:grab;box-shadow:0 1px 3px rgba(15,30,56,.12);touch-action:none;user-select:none}
+.chip .fi{width:26px;height:32px;font-size:9px;color:#fff}
+.chip.drag{cursor:grabbing;box-shadow:0 8px 20px rgba(15,30,56,.25);position:relative;z-index:20}
+.conn{display:flex;align-items:center;gap:12px;border:.5px solid var(--rule);border-radius:4px;padding:14px;min-height:150px}
+.conn.on{border-color:var(--ok)}
+.cicon{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--blue);flex:none}
+.conn.on .cicon{background:rgba(45,125,98,.12);color:var(--ok)}
+.conn.ing .cicon{animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08);opacity:.7}}
+.ctext{flex:1}.ctext b{display:block;font-weight:600}.ctext small{color:var(--soft);font-size:12.5px}
+.cbtn{font:600 14px "Plus Jakarta Sans",sans-serif;min-height:40px;padding:6px 16px;border-radius:2px;border:1px solid var(--blue);background:var(--panel);color:var(--blue);cursor:pointer}
+.cbtn:disabled{cursor:default}.conn.on .cbtn{border-color:var(--ok);color:var(--ok)}
+.cdetail{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--soft);margin-top:10px}
+.go:disabled{background:var(--rule);color:var(--soft);cursor:not-allowed;filter:none}
+.hint{margin-left:12px;font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.conn.ing .cicon{animation:none}}
+.viewer{position:relative;height:min(calc(100vh - 330px),640px);min-height:320px;overflow:auto;background:#E9E5DF;border-radius:2px;padding:16px;scroll-behavior:smooth}
+.docin{display:grid;gap:14px;;margin:0 auto}
+.pg{background:#fff;color:#0F1E38;border-radius:2px;padding:20px 22px 14px;font:14.5px/1.7 "Source Serif 4",Georgia,serif;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pg .hd{display:flex;justify-content:space-between;font:12px "Plus Jakarta Sans",sans-serif;color:#4A5568;border-bottom:.5px solid #E0DDD8;padding-bottom:6px;margin-bottom:10px}
+.pg .ft{font:11px "Plus Jakarta Sans",sans-serif;color:#4A5568;margin-top:10px;border-top:.5px solid #E0DDD8;padding-top:6px}
+.pg p{margin:0 0 9px}.pg b{font-weight:600}
+.pg .stub{height:8px;background:#EDEBE7;border-radius:2px;margin:8px 0}
+.pg .cover{text-align:center;padding:22px 0}.pg .cover h3{font:600 20px "Source Serif 4",serif;margin:0 0 6px}
+.pg .box{border:1px solid #0F1E38;padding:8px 10px;font:12.5px "Plus Jakarta Sans",sans-serif;margin:14px 0 4px;text-align:left}
+.hl{border-radius:2px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;border:1.5px solid transparent;transition:background .3s,border-color .3s}
+.hl.cited{border-color:#1D6FA8;background:#E8F2F9}
+.hl.now{background:#CFE4F3;box-shadow:0 0 0 3px rgba(29,111,168,.25)}
+.found{position:sticky;bottom:0;margin:12px auto 0;;background:#0F1E38;color:#F5F2EE;border-radius:2px;padding:9px 14px;font-size:13.5px;display:flex;justify-content:space-between;gap:12px;min-height:40px;align-items:center}
+.found code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#A9C9E4}
+.found b{font-weight:600;text-align:right}
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px}.rhead h2{font:400 20px Epilogue,sans-serif;margin:0}.rhead .go{margin-top:0}
+table.ex td.v{cursor:text}table.ex td.v:focus{outline:2px solid var(--blue);outline-offset:-2px;background:var(--tint)}
+table.ex td.w{color:var(--soft);font-size:12.5px;white-space:nowrap}
+.ed{display:inline-block;font:600 11px "Plus Jakarta Sans",sans-serif;color:var(--blue);background:var(--tint);border-radius:2px;padding:0 5px;margin-left:6px}
+@media(prefers-reduced-motion:reduce){.viewer{scroll-behavior:auto}}
+.ftop{padding:22px 0 6px}.ftop h1{font:400 clamp(24px,2.6vw,32px)/1.15 Epilogue,sans-serif;margin:0}
+.rp{margin:6px 0 0;color:var(--soft);font-size:13px}
+.steps{display:flex;gap:6px;margin:14px 0}.steps button{font:13px "Plus Jakarta Sans",sans-serif;min-height:34px;padding:5px 12px;border-radius:2px;background:var(--panel);border:.5px solid var(--rule);color:var(--soft);cursor:pointer}
+.steps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.steps button.ok{color:var(--blue);text-decoration:underline;text-underline-offset:2px}.steps button:disabled{cursor:default;opacity:.6}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+fieldset{background:var(--panel);border:.5px solid var(--rule);border-radius:2px;padding:12px 14px;margin:0}
+legend{font:400 16px Epilogue,sans-serif;padding:0 4px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:2px;border:.5px solid var(--rule);margin-top:8px;cursor:pointer}
+.opt input{margin-top:4px;accent-color:#1D6FA8}.opt b{display:block;font-weight:600}.opt small{color:var(--soft);font-size:12.5px}
+.opt:has(input:checked){border-color:var(--blue);background:var(--tint)}
+.opt.dis{opacity:.5;cursor:not-allowed}
+.go{font:600 15px "Plus Jakarta Sans",sans-serif;min-height:44px;padding:8px 22px;border-radius:2px;border:0;background:var(--blue);color:#fff;cursor:pointer;margin-top:14px}
+.go:hover{filter:brightness(1.08)}
+.lnk{border:0;background:none;padding:0;font:inherit;color:var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.prog{height:6px;background:var(--tint);border-radius:2px;overflow:hidden}.pf{height:100%;width:0;background:var(--blue);transition:width .3s}
+.pstat{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin:6px 0 10px}
+table.ex{width:100%;border-collapse:collapse;background:var(--panel);border:.5px solid var(--rule);font-size:13.5px}
+table.ex th{text-align:left;font-weight:600;color:var(--soft);font-size:12.5px;padding:7px 12px;border-bottom:.5px solid var(--rule)}
+table.ex td{padding:6px 12px;border-top:.5px solid var(--rule)}
+table.ex td:first-child{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--soft);width:42%}
+table.ex tr{animation:fin .35s ease-out}@keyframes fin{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+table.ex td.miss{color:var(--amb)}
+table.ex tr.cur td{background:var(--tint)}
+.done{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 24px}.done .go{margin-top:0}
+.dbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--soft);padding:12px 0 0}
+@media(max-width:620px){.pick{grid-template-columns:minmax(0,1fr)}table.ex td:first-child{width:auto;word-break:break-all}}
+@media(prefers-reduced-motion:reduce){table.ex tr{animation:none}.pf{transition:none}}
+footer{font-size:12.5px;color:var(--soft);padding:10px 0 24px;border-top:.5px solid var(--rule)}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.cards{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(6,minmax(0,1fr))}.qrow{grid-template-columns:repeat(2,minmax(0,1fr))}.log td.d{white-space:normal}}
+
+/* ===== Asset Passport (The Unlisted Brief) system ===== */
+body{font-family:var(--sans);background:var(--bg);color:var(--ink)}
+a{color:var(--link)}:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.wrap{max-width:1220px;padding:0 24px}
+.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding-top:28px}
+.brand{font-family:var(--serif);font-weight:500;font-size:15px;color:var(--ink);text-decoration:none}
+.back{font-size:12px;color:var(--soft);text-decoration:none}
+main{display:flex;flex-direction:column;gap:24px;padding:28px 0 64px}
+.disclosure{border:1px solid var(--rule);border-radius:8px;padding:12px 16px;font-size:13px;line-height:1.5;color:var(--soft);background:var(--panel)}
+.disclosure b{color:var(--ink);font-weight:600}
+.head{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:11px;letter-spacing:.08em;color:var(--soft)}
+.head h1{margin:0;font-family:var(--serif);font-weight:300;font-size:34px;line-height:1.15;letter-spacing:-.02em}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;font-size:12px;color:var(--soft)}
+.meta .src{display:inline-flex;align-items:center;gap:8px;min-height:32px}.meta .dot{width:8px;height:8px;border-radius:50%}
+.closing{border-top:1px solid var(--rule);padding-top:22px;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.6;color:var(--soft);}
+.closing p{margin:0}
+footer{text-align:center;padding:24px 24px 40px;font-family:var(--serif);font-size:12px;color:var(--soft);border:0}
+/* panels */
+.panel,.rk,.log,.start,.sync,table.ex,.inp{border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+.log{overflow:hidden}table.ex{border-collapse:separate;border-spacing:0;overflow:hidden}
+.facts{background:var(--paper);border:1px solid var(--rule);border-radius:8px}
+.viewer{border-radius:8px}
+.found{border-radius:8px}
+/* buttons */
+.go{background:var(--btn);color:var(--btntext);border:1px solid var(--btn);border-radius:8px;font:400 15px var(--sans);min-height:44px;padding:10px 22px}
+.go:hover{filter:none;opacity:.92}
+.nav button{border-radius:8px;border:1px solid var(--chipline);background:var(--panel);min-height:44px;min-width:44px}
+.nav button:disabled{opacity:.45}
+.lnk{color:var(--link)}
+.steps{gap:8px;margin:0}
+.steps button{border-radius:999px;border:1px solid var(--chipline);background:var(--panel);color:var(--ink);min-height:44px;padding:0 16px;font:13px var(--sans)}
+.steps button.on{background:var(--btn);border-color:var(--btn);color:var(--btntext)}
+.steps button.ok{color:var(--link);text-decoration:none}
+.steps button:disabled{color:var(--soft);opacity:.55}
+.snav{background:var(--paper);border:1px solid var(--rule);border-radius:8px}
+.snav>button{color:var(--ink)}
+.dots button[aria-current=true]::after{background:var(--btn)}
+/* progress */
+.prog{background:var(--rule);border-radius:999px}.pf{background:var(--btn);border-radius:999px}
+/* mono details */
+table.ex td:first-child,.found code,.pstat,#syh,.qhist .ql{font-family:var(--mono)}
+table.ex td:first-child{font-size:12px}
+.found{background:var(--btn);color:var(--btntext)}.found code{color:inherit;opacity:.75}
+.ed{background:transparent;border:1px solid var(--link);color:var(--link);border-radius:999px}
+.info{border-color:var(--link);color:var(--link)}
+.dbar{padding:0}
+.mi{background:var(--paper);color:var(--ink);border:1px solid var(--rule)}
+.inp .fi{border-radius:4px}
+h2,h3,.zh,.fh,legend{font-family:var(--serif)}
+.rk .big,.tick .big,.stake{font-family:var(--serif)}
+.nxrow{display:flex;justify-content:flex-end;margin-top:14px}.nxrow .go{margin-top:0}
+.pg2{position:relative;background:#fff;box-shadow:0 1px 4px rgba(15,30,56,.15);border-radius:2px;overflow:hidden}
+.pg2 img{display:block;width:100%;height:auto}
+.pg2 .hl{position:absolute;border-radius:3px;border:1.5px solid transparent;transition:background .3s,border-color .3s;padding:0}
+.pg2 .hl.cited{background:rgba(29,111,168,.14);border-color:rgba(29,111,168,.75)}
+.pg2 .hl.now{background:rgba(29,111,168,.28);box-shadow:0 0 0 4px rgba(29,111,168,.22)}
+.pdfl{font-size:12px;color:var(--soft);margin-left:auto;align-self:center}
+.unc{display:inline-block;margin-left:8px;font:500 11px var(--sans);color:var(--amb);border:1px solid var(--amb);border-radius:999px;padding:0 7px;white-space:nowrap;vertical-align:1px}
+.nojs{display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.55}.nojs img{width:100%;height:auto;border:1px solid var(--rule);border-radius:8px}
+.head .sub{margin:0;font-size:15px;color:var(--soft)}
+.cr{margin-top:6px;font-size:12px;line-height:1.45;color:var(--soft)}.cr b{color:var(--amb);font-weight:600}
+.ryo a,.closing a,.after a{color:var(--link)}
+.closing{}.closing h2,.after h2{font:400 22px var(--serif);color:var(--ink);margin:0 0 4px}.closing h3{font:400 16px var(--serif);color:var(--ink);margin:14px 0 2px}
+.closing ul,.after ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}.after ul ul{margin-top:6px}
+.closing b{color:var(--ink);font-weight:600}
+.after{border-top:1px solid var(--rule);padding-top:22px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.6;color:var(--ink);}
+.after p{margin:0}.after code{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.after pre{margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;overflow-x:auto}.after pre code{overflow-wrap:normal;white-space:pre}
+.after.src{font-size:13px;color:var(--soft)}.after.src b{color:var(--ink)}
+.cta{display:inline-flex;align-items:center;text-decoration:none;margin-top:4px;max-width:100%;text-align:left;line-height:1.35}.after a.cta{color:var(--btntext)}
+.slide .lg{position:relative}.lg .nosw::before,.lg .nosw span::before{display:none!important}.slide .lg .info{position:static}.slide .lg .info .itip{top:auto;bottom:calc(100% + 6px);left:0;right:0;width:auto;max-width:420px;margin-left:auto}
+.priv{font-size:12px;color:var(--soft)}
+.nw{white-space:nowrap}
+.skrow{display:flex;justify-content:flex-end;margin-top:10px}
+.closing details,.after details{width:100%}
+.closing summary,.after summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.closing summary::-webkit-details-marker,.after summary::-webkit-details-marker{display:none}
+.closing summary h2,.after summary h2{margin:0}
+.closing summary::after,.after summary::after{content:"";width:9px;height:9px;border-right:1.5px solid var(--soft);border-bottom:1.5px solid var(--soft);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .15s}
+details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.db{display:flex;flex-direction:column;gap:10px;padding-top:8px}.closing .db{gap:8px}
+@media (min-width:860px){details>.db{display:block;columns:2;column-gap:48px}
+details>.db li,details>.db pre{break-inside:avoid}
+details>.db>*+*{margin-top:10px}.closing details>.db>ul+h3{margin-top:16px}
+details>.db>ul{display:block}details>.db li+li{margin-top:6px}
+details>.db h3{break-after:avoid}}
+@media (min-width:860px){details>.db p,details>.db li{text-align:justify;hyphens:auto;-webkit-hyphens:auto}details>.db p.nl{text-align:left}}
+details>.db a,details>.db code{hyphens:manual;-webkit-hyphens:manual}
+details>.db pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+#sources .db>ul>li{break-inside:auto}#sources .db ul ul li{text-align:left}
+@media (min-width:860px){#early p:first-of-type{max-width:calc(50% - 24px);text-align:justify;hyphens:auto;-webkit-hyphens:auto}}
+@media (max-width:640px){
+table.ex thead{display:none}
+table.ex,table.ex tbody,table.ex tr,table.ex td{display:block;width:auto}
+table.ex tr{padding:10px 14px;border-top:.5px solid var(--rule)}table.ex tr:first-child{border-top:0}
+table.ex td{padding:0;border:0}
+table.ex td:first-child{word-break:normal;overflow-wrap:anywhere;margin-bottom:2px}
+table.ex td.v{font-size:14.5px;padding:2px 0}
+table.ex td.w{white-space:normal;margin-top:2px}
+.dbar .lnk{display:inline-flex;align-items:center;min-height:44px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><a class="brand" href="#top">The Unlisted Brief</a><a class="back" href="#articles">← All articles</a></div>
+  <main>
+  <div class="disclosure">A working demonstration by OnToken, LLC. Larkmoor Solar, its PPA, its buyer and its data are fictional; the meter feed is simulated, and every event in the record is scripted.<br><span class="nw">Not investment, legal or financial information.</span></div>
+  <div class="head"><div class="eyebrow">PILOT · OUTTURN</div><h1 id="fh1">From PPA to plant output, with AI</h1>
+    <p class="sub">Larkmoor Solar · a fictional 5.2 MW solar plant in Bibb County, Georgia</p>
+    <div class="meta"><span class="src">Replay of a real extraction run, 24 Nov 2026, 16:03 UTC</span><span class="src" id="srcst"><span class="dot" style="background:#9AA6B2"></span>Reading the record…</span><span>Anchored on Polygon Amoy</span></div></div>
+  <noscript><style>#steps,#flow,#dash,#srcst{display:none!important}</style>
+  <section class="nojs" aria-label="Archived dashboard">
+    <p>This page needs JavaScript to replay the extraction, read the live record and check it against its anchor. Without it, here is the archived dashboard as of 31 August 2026.</p>
+    <img src="snapshot-dashboard-2026-08.webp" width="1782" height="1574" alt="Archived Larkmoor Solar PPA dashboard, 2026 year to date as of 31 August 2026. PPA compliance: delivery test 88.96% (provisional, January to August) against the 85% minimum, a margin of 361 MWh, 0 of 2 years below. Quarterly results: Q3 2026 (July to August) revenue $110,763, 20.0% below the PPA budget. Plant total January 2025 to August 2026: revenue paid $1,116,226 against a PPA budget of $1,209,583, 7.7% below. Revenue paid in 2026 to date: $437,179, $63,720 (12.7%) below the PPA budget.">
+    <p>Read the files directly: <a href="ppa/ppa.pdf">the PPA (PDF)</a> · <a href="https://github.com/omarzanotellius-art/outturn-record">the public record on GitHub</a>.</p>
+  </section></noscript>
+  <nav class="steps" id="steps" aria-label="Demo steps"><button type="button" data-s="0">1 Extract</button><button type="button" data-s="1">2 Review</button><button type="button" data-s="2">3 Dashboard</button></nav>
+  <section id="flow" aria-label="Extraction">
+    <div id="s2">
+      <div class="inbar"><span class="inp" id="inp1"><span class="fi">PDF</span><span><b>ppa.pdf</b><small>Larkmoor Solar PPA · 14 pages · added</small></span></span>
+        <span class="inp" id="inp2"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 12h4l3-7 4 14 3-7h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Plant meter feed</b><small id="inp2s">hourly, simulated · connecting…</small></span></span>
+        <a class="pdfl" href="ppa/ppa.pdf" target="_blank" rel="noopener">Open the PDF ↗</a></div>
+      <div id="start"><div class="start"><button type="button" class="go" id="run" disabled>Reading the record…</button>
+        <span class="hint">About 20 seconds · watch the PPA being read, then synchronized with the plant</span></div>
+        <div class="skrow"><button type="button" class="lnk" id="skipall">Skip to dashboard</button></div></div>
+      <div id="xprog" hidden><div class="prog"><div class="pf" id="pf"></div></div>
+      <div class="pstat"><span id="pst">Reading the PPA…</span><button type="button" class="lnk" id="skip">Skip</button></div></div>
+      <div class="sync" id="sync" hidden><div class="sh"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 12h4l3-7 4 14 3-7h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div><b>Synchronizing with the plant</b><small>Plant meter feed · Larkmoor Solar revenue meter · hourly, simulated</small></div></div>
+        <div class="prog big"><div class="pf" id="syf"></div></div>
+        <div class="pstat"><span id="sym">Connecting…</span><span id="syh">0 hours</span></div></div>
+      <div class="nxrow"><button type="button" class="go" id="nx1" hidden>Next: review the terms</button></div>
+      <div class="viewer" id="viewer" hidden><div class="docin" id="docin"></div>
+        <div class="found" id="found" aria-live="polite"></div></div>
+    </div>
+    <div id="s3" hidden>
+      <div class="rhead"><div><h2>Review the extracted terms</h2><p class="rp" id="dsum"></p></div><button type="button" class="go" id="open">Next: open the dashboard</button></div>
+      <table class="ex"><thead><tr><th>Parameter</th><th>Value</th><th>Where</th></tr></thead><tbody id="ext"></tbody></table>
+      <p class="rp">Click a value to edit it. In this demo, edits are marked but not saved; the dashboard uses the reviewed record.</p>
+      <p class="rp ryo">Read it yourself: <a href="https://github.com/omarzanotellius-art/outturn-record/blob/main/ppa/ppa.pdf">the PPA (PDF)</a> · <a href="https://github.com/omarzanotellius-art/outturn-record/blob/main/extraction_record.json">the extraction record</a> · <a href="https://github.com/omarzanotellius-art/outturn-record/blob/main/runs/20261124T160352Z_claude-haiku-5-5.json">the AI's original output</a> · <a href="https://github.com/omarzanotellius-art/outturn-record/blob/main/review/review_20261124T160352Z_claude-haiku-5-5.json">the review</a></p>
+    </div>
+  </section>
+  <div id="dash" hidden>
+  <div class="dbar"><span>Larkmoor Solar PPA · Plant meter data, hourly, simulated</span><span><button type="button" class="lnk" id="again">Start over</button></span></div>
+  <div class="risk">
+    <section class="rk" aria-labelledby="r1"><div class="qh"><h3 id="r1">PPA compliance · <span id="cyl"></span> <span class="info" tabindex="0" role="note" aria-label="Minimum delivery: 85% of the contract amount each year. Two years in a row below 85% is an Event of Default. PPA §6.2, §6.8, §10.1(d).">i<span class="itip">Minimum delivery: 85% of the contract amount each year. Two years in a row below 85% is an Event of Default (PPA §6.2, §6.8, §10.1(d)).</span></span></h3><div class="nav"><button type="button" id="cprev" aria-label="Earlier year">‹</button><button type="button" id="cnext" aria-label="Later year">›</button></div></div>
+      <div class="big" id="adp"></div>
+      <div class="rg" id="rg"></div><div class="rgl" id="rgl"></div>
+      <div class="kv"><span>Margin above 85%</span><b id="cush"></b></div>
+      <div class="kv"><span>Years below 85%, in a row</span><b><span id="yrt"></span></b></div>
+      <div class="kv"><span>Ceiling 115% (§6.7)</span><b id="ceil"></b></div>
+      <div class="kv"><span>Excused curtailment: counted, not paid (§6.5)</span><b id="ece"></b></div>
+      <div class="facts"><div class="fh">Plant and contract</div>
+        <div class="fg"><div><span>Plant</span><b>Larkmoor Solar</b></div><div><span>Capacity</span><b>5.232 MW AC</b></div><div><span>Location</span><b>Bibb County, GA</b></div>
+        <div><span>Buyer</span><b>Merrowgate Electric</b></div><div><span>Price</span><b>$55.00/MWh</b></div><div><span>Term</span><b>2025–2054</b><span>year <span id="ty"></span> of 30</span></div></div></div></section>
+    <section class="rk" aria-labelledby="r2"><div class="qh"><div><h3 id="r2">Quarterly results</h3></div>
+      <div class="nav"><button type="button" id="qprev" aria-label="Earlier quarter">‹</button><button type="button" id="qnext" aria-label="Later quarter">›</button></div></div>
+      <div class="qt" id="qt" aria-live="polite"></div>
+      <div class="big" id="qbig"></div><div class="qd" id="qd"></div>
+      <div class="qwrap"><div class="qax" id="qax" aria-hidden="true"></div><div class="qhist" id="qhist" aria-label="All quarters"></div></div><div class="lg"><span class="ln" style="--c:var(--bud)">PPA budget</span><span style="--c:var(--ok)">At or above PPA budget</span><span style="--c:var(--amb)">Below PPA budget</span><span style="color:var(--soft)">* part quarter</span></div>
+      <div class="facts"><div class="fh" id="toth"></div><div class="fg" id="tot"></div></div></section>
+  </div>
+  <div class="main">
+    <section class="panel" aria-labelledby="rh">
+      <div class="shead"><h2 id="rh">Revenue vs PPA budget · <span id="ry"></span></h2><div class="nav"><button type="button" id="yprev" aria-label="Earlier year">‹</button><button type="button" id="ynext" aria-label="Later year">›</button></div></div>
+      <div class="tick"><span class="big" id="rbig"></span><span class="ch" id="rch"></span></div>
+      <div class="s" id="rsub"></div>
+      <div class="fig" id="rfig"><svg id="rc" role="img" aria-label="Cumulative revenue against PPA budget"></svg><div class="tip" id="tip"></div></div>
+      <div class="lg"><span class="ln" style="--c:var(--blue)">Revenue paid, to date</span><span class="ln" style="--c:var(--bud)">PPA budget (contract amount × $55.00)</span><span class="dash" style="--c:var(--ref)">Weather-expected revenue</span><span style="--c:var(--amb)">Month with an event</span></div>
+      <div class="qrow" id="qrow"></div>
+    </section>
+    <section class="panel" aria-roledescription="carousel" aria-labelledby="sh">
+      <div class="shead"><h2><span id="sh"></span> · <span id="syl"></span></h2><div class="nav"><button type="button" id="sprev" aria-label="Earlier year">‹</button><button type="button" id="snext" aria-label="Later year">›</button></div></div>
+      <div class="s" id="ss"></div>
+      <div class="slide on" data-i="0"><div class="fig"><svg id="c1" role="img" aria-label="Energy by month"></svg></div><div class="lg"><span style="--c:var(--blue)">Delivered</span><span style="--c:var(--ref)">Weather-expected</span><span class="ln" style="--c:var(--bud)">PPA budget</span></div></div>
+      <div class="slide" data-i="1"><div class="fig"><svg id="c3" role="img" aria-label="Plant availability by month"></svg></div><div class="lg"><span style="--c:var(--blue)">Fully available</span><span style="--c:var(--amb)">Outage in the month</span><span id="avy" style="color:var(--ink);font-weight:600"></span></div></div>
+      <div class="slide" data-i="2"><div class="fig"><svg id="c4" class="wf" role="img" aria-label="Revenue gap from PPA budget to paid"></svg></div><div class="lg"><span style="--c:var(--bud)">PPA budget</span><span style="--c:var(--ok)">Adds</span><span style="--c:var(--amb)">Subtracts</span><span style="--c:var(--blue)">Paid</span><span class="nosw">Plant and outages <span class="info" tabindex="0" role="note" aria-label="Includes the plant&#39;s scripted shortfall: 7% below the model, every hour. Plus the outages in the events table. More in the notes at the end of the page.">i<span class="itip">Includes the plant&#39;s scripted shortfall: 7% below the model, every hour. Plus the outages in the events table. More in the notes at the end of the page.</span></span></span></div></div>
+      <div class="snav"><button type="button" id="prev" aria-label="Previous chart">‹ Previous</button><div class="dots" id="dots"></div><button type="button" id="next" aria-label="Next chart">Next ›</button></div>
+    </section>
+  </div>
+  <div class="log"><h2>Events</h2><table><thead><tr><th>Date</th><th>What happened</th><th>PPA treatment</th></tr></thead><tbody id="log"></tbody></table></div>
+  </div>
+  <section class="closing" id="notes"><details><summary><h2>Notes</h2></summary><div class="db">
+    <ul>
+      <li><b>Merrowgate and its service territory are invented.</b> In reality, the part of Bibb County used for the model lies in territory assigned to an electric cooperative.</li>
+      <li><b>Every event in the record is scripted.</b> Outages, a curtailment and a meter error were written into an event script, with dates set by a fixed rule, without looking at the weather. The script was written before the delivered data were generated from it, and is anchored with the rest of the record.</li>
+      <li><b>The plant runs 7% below the model, every hour.</b> This is scripted; see <a href="#sources">Sources</a>.</li>
+      <li><b>Location is given to county level only.</b> The model uses a real site's weather; the site is not named.</li>
+      <li><b>Times are in UTC.</b> The record runs about three months behind, because NASA's hourly solar data arrive with that delay. It updates monthly, and each update is anchored.</li>
+      <li><b>The $55.00/MWh price is illustrative.</b> Published PPA prices for the US Southeast after 2021 are rare.</li>
+      <li><b>Contract arithmetic only.</b> The page never shows debt coverage, returns, yields, valuations, projected cash flows, risk scores or any judgment of the plant.</li>
+    </ul>
+    <h3 id="made">How the numbers are made</h3>
+    <ul>
+      <li><b>Revenue paid:</b> energy payments as invoiced at the PPA price. 2025 includes the meter correction.</li>
+      <li><b>Weather-expected:</b> the plant model run on actual NASA POWER weather.</li>
+      <li><b>Plant availability:</b> the share of calendar hours the plant could run, from the event script. Buyer curtailment counts as available. This is not a PPA term.</li>
+      <li><b>Contract terms:</b> from the reviewed extraction record.</li>
+      <li><b>Extraction:</b> a replay of the 24 Nov 2026 run in your browser. Nothing is uploaded or sent.</li>
+    </ul>
+    <h3>Where the PPA is unclear: three page assumptions, not the contract's</h3>
+    <ul>
+      <li><b>Buyer curtailment.</b> The PPA leaves the estimate to the parties. The page estimates curtailed energy from the model's expected output, scaled by how the plant performed in the 30 days before. It is used in the 85% test and in the revenue-gap chart.</li>
+      <li><b>Meter correction.</b> No period was agreed, so the PPA's fallback applies: half the time since the last test (9 May – 10 Nov 2025). Earlier under-recording is disclosed but not corrected.</li>
+      <li><b>PPA budget and the year in progress.</b> The PPA tests whole years. The page spreads each year's contract amount (Exhibit B) over the months by a typical year's seasonal share (2001–2023 weather), and compares a part year in the same way.</li>
+    </ul>
+  </div></details></section>
+  <section class="after" id="verify"><details><summary><h2>Verify it yourself</h2></summary><div class="db">
+    <p>Every file of the record behind this page (contract, terms, extraction trail, data and results) is fingerprinted. The fingerprints are combined into one, which is written on the Polygon Amoy test network, where it can't be changed. If any file changes by even one byte, the check fails.</p>
+    <p>The record and the verifier are public: <a href="https://github.com/omarzanotellius-art/outturn-record">github.com/omarzanotellius-art/outturn-record</a> (MIT License).</p>
+    <p class="nl"><b>Launch anchoring:</b> 29 Nov 2026, 02:55:38 UTC · block 54098201 · 95 records · <a href="https://amoy.polygonscan.com/tx/0x4011a7af1f3f2c965e1c355d166c29cfd60166a3d6b12f1f9d8104a243df8f9c">transaction ↗</a><br>Anchoring address: <code>0x036927893a7517b3C6c116427075Ed4DC84f4001</code></p>
+    <p><b>Check everything</b> (Python 3, nothing to install):</p>
+    <pre><code>git clone https://github.com/omarzanotellius-art/outturn-record.git
+cd outturn-record
+python3 verify/verify.py all</code></pre>
+    <p>Expected result: <code>OVERALL: PASS</code></p>
+    <p><b>Check one item on its own</b>, for example the price:</p>
+    <pre><code>python3 verify/verify.py prove anchors/0001_launch.json i5:field:contract_price &gt; proof.json
+python3 verify/verify.py check-proof proof.json</code></pre>
+    <p><b>On the explorer:</b> the transaction's Input Data starts with the label <code>OUTTURN-I9-v1</code>, followed by the fingerprint <code>a7f42df5…4cf0</code>.</p>
+    <p><b>What this proves, and what it doesn't.</b> It proves the published records haven't changed since they were anchored. It doesn't prove the data are real (they're simulated), that the AI read the contract correctly (a person reviewed it), or that NASA's weather is accurate.</p>
+  </div></details></section>
+  <section class="after" id="early" aria-labelledby="eh">
+    <h2 id="eh">Connect your own plants</h2>
+    <p>Integrate your plants' monitoring data with AI-powered PPA extraction, and get automated reporting of delivered output against the contract, every month. API access is planned to open to a small number of approved users, free during the pilot. Contracts are processed and discarded, never stored.</p>
+    <p><a class="go cta" href="mailto:support@ontoken.cloud?subject=Outturn%3A%20API%20early%20access%20request&amp;body=Name%3A%0ACompany%3A%0ARole%3A%0AYour%20plants%20%28how%20many%2C%20roughly%20what%20size%29%3A%0AMonitoring%20system%28s%29%20you%20use%3A%0ARoughly%20how%20many%20PPAs%3A%0AAnything%20else%3A%0A%0AI%20understand%20access%20is%20not%20open%20yet%20and%20requests%20are%20approved%20one%20by%20one.%0A%28Please%20don%27t%20attach%20any%20contracts%20or%20plant%20data%20to%20this%20email.%29">Request early access to the Outturn API</a></p>
+    <p class="priv">OnToken, LLC receives your message and contact details, and handles them under its <a href="https://ontoken.cloud/privacy.html">privacy policy</a>.</p>
+  </section>
+  <section class="after src" id="sources"><details><summary><h2>Sources</h2></summary><div class="db">
+    <ul>
+      <li><b>Weather.</b> The data was obtained from National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction Of Worldwide Energy Resources (POWER) project funded through the NASA Earth Science Division.
+        <ul><li>Baseline: the data was obtained from the POWER Project's Hourly 2.10.4 version on 2026/11/03 (2001–2023).</li>
+        <li>Delivered record: the data was obtained from the POWER Project's Hourly 2.10.5 version on 2026/11/24 (January 2025 – August 2026).</li>
+        <li>Later months: the version and retrieval date for each month are in <a href="https://github.com/omarzanotellius-art/outturn-record/blob/main/data/weather/nasa_power_versions.csv"><code>data/weather/nasa_power_versions.csv</code></a>.</li>
+        <li>Resolution 1° × 1°.</li></ul></li>
+      <li><b>Year-one shortfall.</b> kWh Analytics, Solar Generation Index (2020: 6.3% average, weather-adjusted) and Solar Risk Assessment (2022: 7–13% in the first year for projects built after 2015). <b>Correction:</b> a note in the anchored event script cites Lawrence Berkeley National Laboratory for a 6–9% median year-one shortfall. That attribution is wrong. The 7% used here rests on kWh Analytics' figures above. An anchored file can't be changed, so the correction is made here.</li>
+      <li><b>Aging.</b> Expected output falls by the PPA's 0.5% a year. For comparison, NREL's PV Fleet study (Jordan et al., 2022) finds a median loss of 0.76% a year for tracked silicon systems.</li>
+      <li><b>Contract model.</b> Georgia PSC, Docket 44942, <i>Order Approving and Certifying Power Purchase Agreements from the 2023 DG RFP</i> (5 Nov 2024), p. 1. The RFP sought solar projects greater than 250 kW up to 6 MW (AC). The contract is modeled on that RFP, not awarded under it.</li>
+      <li><b>Extraction.</b> Claude Haiku 5.5, prompt version 1, 24 terms. The model found 4 of the 6 planted items; the reviewer corrected the other 2 (the meter-correction period and the 115% exception). Cost: under one cent ($0.0078).</li>
+      <li><b>Event dates.</b> The first Tuesday on or after the 8th of the season's middle month, in whole UTC days.</li>
+      <li><b>Data format.</b> SMA-compatible, following SMA's published Monitoring API specification, Build 1.48 (Apache 2.0). The demo API is not SMA's and is not affiliated with SMA. See <a href="https://github.com/omarzanotellius-art/outturn-record/blob/main/NOTICE-SMA.md"><code>NOTICE-SMA.md</code></a>.</li>
+    </ul>
+  </div></details></section>
+  </main>
+</div>
+<footer>The Unlisted Brief</footer>
+<script>
+(async()=>{
+// Published record (I7/I8): month, expected MWh, delivered recorded MWh, meter correction MWh, energy payment, correction payment, event
+let M=[["2025-01",890.957,823.618,0,45298.99,0,""],["2025-02",882.647,815.936,0,44876.48,0,""],["2025-03",1193.116,1102.940,0,60661.70,0,""],["2025-04",1320.517,1119.902,0,61594.61,0,"E2"],["2025-05",1208.722,1117.367,4.871,61455.19,267.91,""],["2025-06",1329.469,1228.988,7.418,67594.34,407.99,""],["2025-07",1441.841,1332.867,8.045,73307.69,442.48,""],["2025-08",1136.185,1050.312,6.340,57767.16,348.70,""],["2025-09",1266.627,1170.895,7.068,64399.23,388.74,""],["2025-10",1013.147,936.573,5.653,51511.52,310.92,""],["2025-11",996.182,924.482,1.968,50846.51,108.24,"E5"],["2025-12",732.337,681.073,0,37459.02,0,""],["2026-01",774.224,720.028,0,39601.54,0,""],["2026-02",834.947,776.500,0,42707.50,0,""],["2026-03",1231.681,1145.463,0,63000.47,0,""],["2026-04",1324.561,1078.690,0,59327.95,0,"E4"],["2026-05",1150.979,1070.411,0,58872.61,0,""],["2026-06",1229.819,1143.731,0,62905.21,0,""],["2026-07",1334.285,894.540,0,49199.70,0,"E3"],["2026-08",1248.951,1119.341,0,61563.76,0,"E3"]];
+// Baseline typical-year monthly shares, 2001-2023 (results_run.json, baseline_month_shares_2001_2023)
+const S=[0.061593,0.063883,0.084352,0.097522,0.10663,0.100059,0.101721,0.094592,0.087318,0.082621,0.066235,0.053472];
+const P=55;
+let Y=[{y:"2025",done:true,ms:M.slice(0,12),amt:12885.168,cmp:12885.168,below:0,adp:95.818,deemed:0,asof:"31 Dec 2025",fix:{11:1}},
+         {y:"2026",done:false,ms:M.slice(12),amt:12820.742,cmp:9107.253,below:0,adp:88.960,deemed:153.152,asof:"31 Aug 2026",fix:{7:0.710353}}];
+// ===== Live loader =====
+// Reads the public record, checks every row and file it uses against the anchored fingerprints
+// (same recipe as verify/verify.py: canonical JSON of the row, SHA-256), and only then replaces the snapshot above.
+// Any failure (network, missing file, fingerprint mismatch, timeout) keeps the snapshot and says so.
+const REC_RAW="https://raw.githubusercontent.com/omarzanotellius-art/outturn-record/main/";
+const REC_API="https://api.github.com/repos/omarzanotellius-art/outturn-record/contents/anchors?ref=main";
+const TEST_BASE=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?new URLSearchParams(location.search).get("rec"):null; // local tests only
+const BASE=TEST_BASE||REC_RAW;
+let OUT_LIVE=null,LIVE=null;
+const hexOf=async buf=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const canon=o=>"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+JSON.stringify(o[k])).join(",")+"}";
+const parseCSV=t=>{const rows=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===","){row.push(f);f=""}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=c}
+ if(f!==""||row.length){row.push(f);rows.push(row)}
+ const h=rows.shift();return rows.filter(r=>!(r.length===1&&r[0]==="")).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??""])))};
+const get=async(path,kind)=>{const r=await fetch(BASE+path,{cache:"no-store"});if(!r.ok)throw new Error(`${path}: HTTP ${r.status}`);return kind==="buf"?r.arrayBuffer():kind==="json"?r.json():r.text()};
+async function loadRecord(){
+ // 1 the anchored manifests (a manifest counts once its transaction record exists)
+ let names;
+ if(TEST_BASE){names=await get("anchors/index.json","json")}
+ else{const r=await fetch(REC_API,{cache:"no-store"});names=r.ok?(await r.json()).map(x=>x.name):["0001_launch.json","0001_launch.tx.json"]}
+ const mans=names.filter(n=>/^\d{4}_[\w-]+\.json$/.test(n)&&!n.endsWith(".tx.json")&&names.includes(n.replace(/\.json$/,".tx.json"))).sort();
+ if(!mans.length)throw new Error("no anchored manifest");
+ // each manifest must match its transaction record, and its leaves must rebuild the anchored root
+ const hx=h=>Uint8Array.from(h.match(/../g),b=>parseInt(b,16));
+ const dig=async parts=>{const len=parts.reduce((a,p)=>a+p.length,0),u=new Uint8Array(len);let o=0;for(const p of parts){u.set(p,o);o+=p.length}return new Uint8Array(await crypto.subtle.digest("SHA-256",u))};
+ const toHex=u=>[...u].map(b=>b.toString(16).padStart(2,"0")).join("");
+ const leaf={},content={};let differs=0;
+ for(const n of mans){
+  const [mb,tx]=await Promise.all([get("anchors/"+n,"buf"),get("anchors/"+n.replace(/\.json$/,".tx.json"),"json")]);
+  if(await hexOf(mb)!==tx.manifest_sha256)throw new Error(`${n} does not match its transaction record`);
+  const m=JSON.parse(new TextDecoder().decode(mb));
+  const ids=m.leaves.map(l=>l.id);if(ids.some((x,i)=>i&&ids[i-1]>=x))throw new Error(`${n}: leaves not sorted`);
+  let lvl=[];for(const l of m.leaves)lvl.push(await dig([new Uint8Array([0]),hx(l.salt),await dig([new TextEncoder().encode(l.id)]),hx(l.sha256)]));
+  while(lvl.length>1){const up=[];for(let i=0;i<lvl.length;i+=2)up.push(i+1<lvl.length?await dig([new Uint8Array([1]),lvl[i],lvl[i+1]]):lvl[i]);lvl=up}
+  if(toHex(lvl[0])!==m.root||m.root!==tx.root)throw new Error(`${n}: root does not rebuild`);
+  for(const l of m.leaves){leaf[l.id]=l.sha256;content[l.id]=l.content}}
+ // 2 the files the dashboard uses
+ const [dmT,rmT,raT,esB]=await Promise.all([get("data/delivered/delivered_monthly.csv"),get("data/results/results_monthly.csv"),get("data/results/results_annual.csv"),get("data/delivered/event_script.json","buf")]);
+ if(await hexOf(esB)!==leaf["file:data/delivered/event_script.json"])throw new Error("event script does not match its anchor");
+ // rows are taken from the anchored set: the file's row when it matches its anchor, otherwise the anchored content
+ // stored in the manifest (re-checked). Rows not anchored yet are never shown.
+ const check=async(file,key,rows)=>{const by=Object.fromEntries(rows.map(r=>[r[key],r])),pre=`row:${file}#`;
+   const ids=Object.keys(leaf).filter(id=>id.startsWith(pre)).sort(),ok=[];
+   for(const id of ids){const want=leaf[id],k=id.slice(pre.length),r=by[k];
+     if(r&&await hexOf(new TextEncoder().encode(canon(r)))===want){ok.push(r);continue}
+     const c=content[id];if(!c||await hexOf(new TextEncoder().encode(canon(c)))!==want)throw new Error(`${id} cannot be matched to its anchor`);
+     ok.push(c);differs++}
+   return ok};
+ const dm=await check("data/delivered/delivered_monthly.csv","month",parseCSV(dmT));
+ const rm=await check("data/results/results_monthly.csv","month",parseCSV(rmT));
+ const ra=await check("data/results/results_annual.csv","year",parseCSV(raT));
+ const es=JSON.parse(new TextDecoder().decode(esB));
+ // 3 build the dashboard data
+ const rmBy=Object.fromEntries(rm.map(r=>[r.month,r]));
+ const testMonth={};es.events.filter(e=>e.type==="meter_error"&&e.end).forEach(e=>{testMonth[e.id]=e.end.slice(0,7)});
+ const months=dm.filter(d=>rmBy[d.month]);
+ const M2=months.map(d=>{const r=rmBy[d.month];
+   const ev=d.events_applied.split(";").filter(e=>e&&e!=="E1"&&(!testMonth[e]||testMonth[e]===d.month));
+   return [d.month,+d.expected_mwh,+d.grid_feed_in_mwh,+r.meter_correction_mwh,+r.energy_payment_usd,+r.meter_correction_payment_usd,ev[0]||""]});
+ const last=(y,n)=>`${new Date(Date.UTC(+y,n,0)).getUTCDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][n-1]} ${y}`;
+ const Y2=ra.map(a=>{const ms=M2.filter(m=>m[0].startsWith(a.year+"-"));const n=ms.length,done=a.year_status==="complete";
+   if(n!==+a.months)return null;
+   return {y:a.year,done,ms,amt:+a.contract_amount_mwh,cmp:+a.comparison_amount_mwh,below:+a.consecutive_years_below,adp:+a.adp_pct,deemed:+a.deemed_delivered_mwh,asof:last(a.year,n),fix:done?{11:1}:{[n-1]:+a.period_share}}}).filter(Boolean);
+ if(!Y2.length)throw new Error("no complete year of data");
+ const OUT2=es.events.filter(e=>e.magnitude&&e.magnitude.plant_share_offline&&e.end).map(e=>[e.start,e.end,e.magnitude.plant_share_offline,`${e.type==="planned_outage"?"Planned outage":"Forced outage"}, ${e.magnitude.plant_share_offline===1?"whole plant":Math.round(e.magnitude.plant_share_offline*100)+"% of the plant"}`]);
+ return {M:M2.filter(m=>Y2.some(y=>m[0].startsWith(y.y+"-"))),Y:Y2,OUT:OUT2,mans:mans.length,differs};
+}
+try{LIVE=await Promise.race([loadRecord(),new Promise((_,j)=>setTimeout(()=>j(new Error("time limit")),8000))])}catch(e){LIVE=null;console.info("Outturn: using the archived copy -",e.message)}
+if(LIVE){M=LIVE.M;Y=LIVE.Y;OUT_LIVE=LIVE.OUT}
+{const ly=Y[Y.length-1],lm=ly.ms[ly.ms.length-1][0];
+ document.getElementById("srcst").innerHTML=LIVE?`<span class="dot" style="background:#2D7D62"></span>Live from the record: Jan 2025 – ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+lm.slice(5)-1]} ${lm.slice(0,4)}, ${LIVE.differs?"anchored values shown where the files have changed since anchoring":"every row checked against its anchor"}`
+  :`<span class="dot" style="background:#9AA6B2"></span>Archived copy: Jan 2025 – Aug 2026 (the live record could not be read)`;}
+document.getElementById("run").disabled=false;document.getElementById("run").textContent="Run extraction";
+// cumulative share; the published period share (I8) is used where it exists, so totals match the record exactly
+const cumS=d=>{let c=0;return S.map((s,i)=>{c+=s;return d.fix[i]!==undefined?d.fix[i]:c})};
+const LOG=[["8–9 Apr 2025","Planned transformer maintenance: whole plant offline 48 h. −101.4 MWh.","Not excused","no"],
+ ["11 Nov 2025","Meter test: meter read 0.6% low since 4 Nov 2024. 41.4 MWh corrected (9 May – 10 Nov); 25.2 MWh before 9 May not corrected.","Unclear in the PPA (§7.5); the PPA's fallback applied (page assumption)","am"],
+ ["14–16 Apr 2026","Buyer curtailed the plant for 72 h. 153.2 MWh not delivered.","Excused: counts toward the 85% test, not paid (§6.5)","ex"],
+ ["14 Jul – 3 Aug 2026","Inverter 2 failure: half the plant out 21 days. −388.5 MWh.","Not excused","no"]];
+const $=id=>document.getElementById(id);
+const n0=x=>Math.round(x).toLocaleString("en-US"),n1=x=>x.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1});
+const usd=x=>(x<0?"−$":"$")+Math.round(Math.abs(x)).toLocaleString("en-US");
+const mon=i=>["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][i];
+const pct=(a,b)=>(a/b-1)*100;
+const arrow=v=>(v>=0?"▲ +":"▼ −")+Math.abs(v).toFixed(1)+"%";
+let cy=Y.length-1,sl=0;
+const calc=()=>{const d=Y[cy],ms=d.ms,cs=cumS(d),n=ms.length;
+ const rev=ms.map(m=>m[4]+m[5]),del=ms.map(m=>m[2]+m[3]),exp=ms.map(m=>m[1]);
+ const paceE=S.map(s=>d.amt*s);let a=0,b=0,c=0,e=0;
+ const cr=rev.map(v=>a+=v),cd=del.map(v=>b+=v),ce=exp.map(v=>c+=v);
+ const cp=cs.map(s=>d.amt*s);
+ return {d,ms,n,rev,del,exp,paceE,cr,cd,ce,cp,R:cr[n-1],D:cd[n-1],E:ce[n-1],PE:cp[n-1]}};
+const card=(l,dev,st,cls,r,bar)=>`<div class="card ${cls}"><div class="l">${l}</div><div class="d">${dev}</div><div class="st">${st}</div>${bar||""}<div class="r">${r}</div></div>`;
+const bar=(act,pace,full,lab)=>`<div class="pbar" title="${lab}"><div class="f" style="width:${Math.min(act/full,1)*100}%"></div><div class="m" style="left:${pace/full*100}%"></div></div><div class="pl"><span>0</span><span>▮ budget to date</span><span>full-year PPA</span></div>`;
+const draw=()=>{const k=calc(),d=k.d;
+ const rv=pct(k.R,k.PE*P),lo=60,hi=120,px=v=>(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*100;
+ $("adp").innerHTML=`${d.adp.toFixed(2)}%<small>${d.done?"complete year":"provisional, Jan–"+mon(d.ms.length-1)}</small>`;
+ $("rg").innerHTML=`<div class="z" style="width:${px(85)}%"></div><div class="f" style="width:${px(d.adp)}%;background:${d.adp>=85?"var(--ok)":"var(--bad)"}"></div><div class="t" style="left:${px(85)}%"></div>`;
+ $("rgl").innerHTML=[60,85,100,115].map(v=>`<span style="left:${px(v)}%">${v}%${v===85?" min":v===115?" max":""}</span>`).join("");
+ const cush=(d.adp-85)/100*d.cmp;
+ $("cush").textContent=`${cush>=0?"":"−"}${n0(Math.abs(cush))} MWh`;
+ $("cush").style.color=cush>=0?"var(--ok)":"var(--bad)";
+ $("ceil").textContent="not reached";$("ty").textContent=String(+d.y-2024);$("ece").textContent=n1(d.deemed)+" MWh";
+ $("yrt").textContent=`${d.below} of 2`;
+ $("rbig").textContent=usd(k.R);
+ $("rch").textContent=`${rv>=0?"▲":"▼"} ${usd(Math.abs(k.R-k.PE*P)).replace("−","")} (${Math.abs(rv).toFixed(1)}%)`;
+ $("rch").style.color=rv>=0?"var(--ok)":"var(--bad)";
+ $("rsub").textContent=`Revenue paid, ${d.done?d.y+' full year':d.y+' year to date'} · ${d.asof}`;
+ $("qrow").innerHTML=[0,1,2,3].map(q=>{const idx=[q*3,q*3+1,q*3+2].filter(i=>i<k.n);if(!idx.length)return `<div class="q"><div class="h">Q${q+1} ${d.y}</div><div class="v">—</div><div class="h">not yet in record</div></div>`;
+   const r=idx.reduce((a,i)=>a+k.rev[i],0),p=idx.reduce((a,i)=>a+k.paceE[i],0)*P,v=pct(r,p);
+   return `<div class="q"><div class="h">Q${q+1} ${d.y}${idx.length<3?` (${mon(idx[0])}–${mon(idx[idx.length-1])})`:""}</div><div class="v">${usd(r)}</div><div class="c ${v>=0?"up":"dn"}">${arrow(v)}</div></div>`}).join("");
+ revChart(k);drawSlide(k);
+ $("log").innerHTML=LOG.filter(r=>r[0].includes(d.y)).map(r=>`<tr><td class="d">${r[0]}</td><td>${r[1]}</td><td><span class="tg ${r[3]}">${r[2]}</span></td></tr>`).join("");
+ $("ry").textContent=$("cyl").textContent=$("syl").textContent=d.done?d.y:d.y+" YTD";$("yprev").disabled=$("cprev").disabled=$("sprev").disabled=cy===0;$("ynext").disabled=$("cnext").disabled=$("snext").disabled=cy===Y.length-1;
+};
+const nice=v=>{const p=10**Math.floor(Math.log10(v/4)),m=[1,2,2.5,5,10].find(m=>m*p*4>=v);return m*p*4};
+const fmtK=v=>v>=1e6?(v/1e6).toFixed(2).replace(/\.?0+$/,"")+"M":v>=1000?(Number.isInteger(v/1000)?v/1000:(v/1000).toFixed(1))+"K":Math.round(v)+"";
+let RK=null;
+const revChart=k=>{RK=k;const s=$("rc"),W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=52,R=14,T=22,B=24,d=k.d;
+ const full=d.amt*P,mx=nice(Math.max(full,k.ce[k.n-1]*P,k.cr[k.n-1]));
+ const X=i=>L+(W-L-R)*i/12,Yv=v=>T+(H-T-B)*(1-v/mx);
+ let g="";for(let q=0;q<4;q++){g+=`<rect x="${X(q*3)}" y="${T}" width="${X(3)-X(0)}" height="${H-T-B}" fill="${q%2?"transparent":"var(--band)"}"/><text x="${(X(q*3)+X(q*3+3))/2}" y="${T-7}" text-anchor="middle" style="font-weight:600">Q${q+1}</text>`}
+ for(let i=0;i<=4;i++){const v=mx*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${Yv(v)+4}" text-anchor="end">$${fmtK(v)}</text>`}
+ for(let i=0;i<12;i++)if(W>480||i%3===0)g+=`<text x="${(X(i)+X(i+1))/2}" y="${H-7}" text-anchor="middle">${mon(i)}</text>`;
+ const pace=[[X(0),Yv(0)],...k.cp.map((v,i)=>[X(i+1),Yv(v*P)])];
+ const potn=[[X(0),Yv(0)],...k.ce.map((v,i)=>[X(i+1),Yv(v*P)])];
+ const act=[[X(0),Yv(0)],...k.cr.map((v,i)=>[X(i+1),Yv(v)])];
+ const pl=a=>a.map(p=>p.join(",")).join(" ");
+ g+=`<polyline points="${pl(pace.slice(0,k.n+1))}" fill="none" stroke="var(--bud)" stroke-width="2"/>`;
+ if(k.n<12)g+=`<polyline points="${pl(pace.slice(k.n))}" fill="none" stroke="var(--bud)" stroke-width="1.2" stroke-dasharray="2 4" opacity=".6"/><text x="${W-R-2}" y="${Yv(full)-6}" text-anchor="end">Full-year PPA budget ${usd(full)}</text>`;
+ g+=`<polyline points="${pl(potn)}" fill="none" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+ g+=`<polygon points="${pl(act)} ${act[act.length-1][0]},${Yv(0)}" fill="var(--blue)" opacity=".10"/><polyline points="${pl(act)}" fill="none" stroke="var(--blue)" stroke-width="2.6" stroke-linejoin="round"/>`;
+ const last=act[act.length-1],pl2=pace[k.n];g+=`<line x1="${last[0]}" x2="${last[0]}" y1="${last[1]}" y2="${pl2[1]}" stroke="var(--bad)" stroke-width="2"/><circle cx="${last[0]}" cy="${last[1]}" r="4.5" fill="var(--blue)"/><circle cx="${pl2[0]}" cy="${pl2[1]}" r="3.5" fill="var(--bud)"/>`;
+ k.ms.forEach((m,i)=>{if(m[6])g+=`<circle cx="${(X(i)+X(i+1))/2}" cy="${H-B-5}" r="3.5" fill="var(--amb)"><title>${mon(i)}: event ${m[6]}</title></circle>`});
+ g+=`<line id="xh" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--soft)" stroke-width="1" visibility="hidden"/>`;
+ s.innerHTML=g;s._X=X;s._W=W};
+const tipAt=e=>{const k=RK,s=$("rc");if(!k||!s._X)return;const r=s.getBoundingClientRect(),x=e.clientX-r.left;let i=Math.round((x-s._X(0))/(s._X(1)-s._X(0)))-1;i=Math.max(0,Math.min(k.n-1,i));
+ const xh=s.querySelector("#xh");xh.setAttribute("x1",s._X(i+1));xh.setAttribute("x2",s._X(i+1));xh.setAttribute("visibility","visible");
+ const p=k.cp[i]*P,v=pct(k.cr[i],p),t=$("tip");t.innerHTML=`<b>to ${mon(i)} ${k.d.y}</b><br>Paid ${usd(k.cr[i])}<br>PPA budget ${usd(p)}<br>${v>=0?"▲ +":"▼ −"}${Math.abs(v).toFixed(1)}% · ${usd(k.cr[i]-p)}`;t.style.display="block";
+ const tx=Math.min(s._X(i+1)+10,s._W-t.offsetWidth-4);t.style.left=Math.max(4,tx)+"px";t.style.top="28px"};
+$("rc").addEventListener("pointermove",tipAt);$("rc").addEventListener("pointerdown",tipAt);
+$("rc").addEventListener("pointerleave",()=>{$("tip").style.display="none";const xh=$("rc").querySelector("#xh");if(xh)xh.setAttribute("visibility","hidden")});
+const SL=[["Energy by month",""],["Plant availability",""],["Revenue gap: where it came from",""]];
+const drawSlide=k=>{const d=k.d;$("sh").textContent=SL[sl][0];$("ss").textContent=SL[sl][1];
+ document.querySelectorAll(".slide").forEach(e=>e.classList.toggle("on",+e.dataset.i===sl));
+ $("dots").innerHTML=SL.map((x,i)=>`<button type="button" aria-label="Slide ${i+1}: ${x[0]}" aria-current="${i===sl}" data-i="${i}"></button>`).join("");
+ if(sl===0)energy(k);if(sl===1)ratio(k);
+ if(sl===2)bridge(k);
+ };
+const energy=k=>{const s=$("c1"),W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=48,R=10,T=22,B=24,bw=(W-L-R)/12;
+ const mx=nice(Math.max(...k.exp,...k.del,...k.paceE)),y=v=>T+(H-T-B)*(1-v/mx);let g="";
+ for(let i=0;i<=4;i++){const v=mx*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${n0(v)}</text>`}
+ for(let i=0;i<12;i++){const x=L+i*bw,w=bw*.34;if(i<k.n)g+=`<rect x="${x+bw*.14}" y="${y(k.del[i])}" width="${w}" height="${y(0)-y(k.del[i])}" fill="var(--blue)"><title>${mon(i)} delivered ${n0(k.del[i])} MWh</title></rect><rect x="${x+bw*.14+w}" y="${y(k.exp[i])}" width="${w}" height="${y(0)-y(k.exp[i])}" fill="var(--ref)"><title>${mon(i)} weather-expected ${n0(k.exp[i])} MWh</title></rect>`;
+  g+=`<line x1="${x+bw*.06}" x2="${x+bw*.94}" y1="${y(k.paceE[i])}" y2="${y(k.paceE[i])}" stroke="var(--bud)" stroke-width="2.5" opacity="${i<k.n?1:.35}"><title>${mon(i)} PPA budget ${n0(k.paceE[i])} MWh</title></line>`;
+  if(W>420||i%2===0)g+=`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${mon(i)}</text>`}
+ g+=`<text x="${L-6}" y="10" text-anchor="end" style="font-weight:600">MWh</text>`;s.innerHTML=g};
+// Time-based availability: share of calendar hours (UTC) the plant could run, from the event script (I6).
+// Outages E2 (whole plant) and E3 (half the plant) reduce it; buyer curtailment (E4), the 7% shortfall (E1) and the meter error (E5) do not.
+const OUT=OUT_LIVE||[["2025-04-08T00:00Z","2025-04-10T00:00Z",1.0,"Transformer maintenance, whole plant"],["2026-07-14T00:00Z","2026-08-04T00:00Z",0.5,"Inverter 2 failure, half the plant"]];
+const avail=(y,mi)=>{const a=Date.UTC(y,mi,1),b=Date.UTC(y,mi+1,1),h=(b-a)/36e5;let lost=0,why=[];
+ OUT.forEach(([s0,e0,sh,l])=>{const o=Math.max(a,Date.parse(s0)),c=Math.min(b,Date.parse(e0));if(c>o){lost+=(c-o)/36e5*sh;why.push(l)}});return {h,lost,pct:(1-lost/h)*100,why}};
+const ratio=k=>{const s=$("c3"),W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=40,R=10,T=22,B=24,bw=(W-L-R)/12,lo=60,hi=110,y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));let g="";const yr=+k.d.y;
+ for(const v of [60,70,80,90,100])g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}%</text>`;
+ let H0=0,L0=0;
+ k.ms.forEach((m,i)=>{const a=avail(yr,i),x=L+i*bw;H0+=a.h;L0+=a.lost;const c=a.lost?"var(--amb)":"var(--blue)";
+  g+=`<rect x="${x+bw*.2}" y="${y(a.pct)}" width="${bw*.6}" height="${y(lo)-y(a.pct)}" fill="${c}"><title>${mon(i)} ${yr}: ${a.pct.toFixed(1)}% available${a.why.length?" · "+a.why.join(", "):""}</title></rect>`;
+  if(a.lost&&bw>30)g+=`<text x="${x+bw/2}" y="${y(a.pct)-4}" text-anchor="middle" style="font-weight:600;fill:var(--ink)">${a.pct.toFixed(1)}%</text>`});
+ for(let i=0;i<12;i++)if(W>420||i%2===0)g+=`<text x="${L+i*bw+bw/2}" y="${H-7}" text-anchor="middle">${mon(i)}</text>`;
+ s.innerHTML=g;$("avy").textContent=`${k.d.done?k.d.y:k.d.y+" Jan–"+mon(k.n-1)}: ${(100-L0/H0*100).toFixed(1)}% available`};
+const bridge=k=>{const s=$("c4"),W=s.clientWidth,H=s.clientHeight;if(!W)return;const d=k.d;
+ const pace=k.PE*P,pot=k.E*P,cur=d.deemed*P,paid=k.R;
+ const st=[["PPA budget",pace,"t"],["Weather",pot-pace,"d"],["Buyer curtailment (unpaid)",-cur,"d"],["Plant and outages",paid-pot+cur,"d"],["Paid",paid,"t"]];
+ const L=10,R=10,T=44,B=44,n=st.length,bw=(W-L-R)/n;let lo=Infinity,hi=-Infinity,run=0;
+ const bars=st.map(([l,v,t])=>{let a,b;if(t==="t"){a=0;b=v;run=v}else{a=run;b=run+v;run=b}if(t==="t"){lo=Math.min(lo,b);hi=Math.max(hi,b)}else{lo=Math.min(lo,a,b);hi=Math.max(hi,a,b)}return [l,v,t,a,b]});
+ const base=Math.max(0,Math.floor((lo-(hi-lo)*0.8)/10000)*10000);const y=v=>T+(H-T-B)*(1-(v-base)/(hi-base));let g="";
+ bars.forEach(([l,v,t,a,b],i)=>{if(t==="t")a=base;const x=L+i*bw+bw*.18,w=bw*.64,top=y(Math.max(a,b)),h=Math.max(1.5,Math.abs(y(a)-y(b)));
+  const c=t==="t"?(i===0?"var(--bud)":"var(--blue)"):v>=0?"var(--ok)":"var(--amb)";
+  g+=`<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="${c}"><title>${l}: ${usd(v)}${l==="Plant and outages"?"\nIncludes the plant's scripted shortfall: 7% below the model, every hour. Plus the outages in the events table. More in the notes at the end of the page.":""}</title></rect>`;
+  if(i<n-1){const nb=bars[i+1];g+=`<line x1="${x+w}" x2="${x+bw}" y1="${y(b)}" y2="${y(b)}" stroke="var(--soft)" stroke-dasharray="2 2"/>`}
+  g+=`<text class="v" x="${x+w/2}" y="${top-6}" text-anchor="middle">${t==="t"?usd(v):(v>=0?"+":"−")+usd(Math.abs(v)).replace("$","$")}</text>`;
+  const words=l.split(" "),lines=[];let cur2="";words.forEach(wd=>{if((cur2+" "+wd).trim().length>(bw>110?16:10)){lines.push(cur2.trim());cur2=wd}else cur2+=" "+wd});lines.push(cur2.trim());
+  lines.slice(0,4).forEach((ln,j)=>g+=`<text x="${x+w/2}" y="${H-B+14+j*12}" text-anchor="middle">${ln}</text>`)});
+ g+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--rule)"/><text x="${L}" y="12">Axis starts at ${usd(base)}, not zero, so the steps are visible</text>`;
+ s.innerHTML=g};
+const EVN={E2:"Transformer maintenance",E3:"Inverter 2 failure",E4:"Buyer curtailment",E5:"Meter test"};
+// quarters since start of delivery, across both years
+const QS=[];Y.forEach(d=>{for(let q=0;q<4;q++){const idx=[q*3,q*3+1,q*3+2].filter(i=>i<d.ms.length);if(!idx.length)continue;
+ const sm=f=>idx.reduce((a,i)=>a+f(d.ms[i],i),0);
+ QS.push({lab:`Q${q+1} ${d.y}`,part:idx.length<3?`${mon(idx[0])}–${mon(idx[idx.length-1])}`:"",rev:sm(m=>m[4]+m[5]),del:sm(m=>m[2]+m[3]),exp:sm(m=>m[1]),pace:sm((m,i)=>d.amt*S[i]),ev:Object.entries(idx.filter(i=>d.ms[i][6]).reduce((o,i)=>{(o[EVN[d.ms[i][6]]]??=[]).push(mon(i));return o},{})).map(([k,v])=>`${k} (${v[0]}${v.length>1?"–"+v[v.length-1]:""})`)})}});
+let qi=QS.length-1;
+const drawQ=()=>{const q=QS[qi],pu=q.pace*P,v=pct(q.rev,pu);
+ $("qt").textContent=q.lab+(q.part?` (${q.part}, latest in record)`:qi===QS.length-1?" (latest)":"");
+ $("qbig").textContent=usd(q.rev);
+ $("qd").className="qd "+(v>=0?"up":"dn");$("qd").textContent=arrow(v);
+ const raw=Math.max(...QS.map(x=>Math.max(x.rev,x.pace*P))),e10=10**Math.floor(Math.log10(raw/5)),stp=[1,2,2.5,5,10].map(m=>m*e10).find(st=>raw/st<=5),nt=Math.ceil(raw/stp),mx=nt*stp,BH=130,LB=20;
+ $("qax").innerHTML=[...Array(nt+1).keys()].map(j=>{const v=stp*j;return `<div class="qg" style="bottom:${LB+v/mx*BH}px"><span>$${fmtK(v)}</span></div>`}).join("");
+ $("qhist").innerHTML=QS.map((x,i)=>{const w=pct(x.rev,x.pace*P);return `<button type="button" data-i="${i}" aria-current="${i===qi}" title="${x.lab}${x.part?" ("+x.part+")":""}: ${usd(x.rev)} vs PPA budget ${usd(x.pace*P)} (${arrow(w)})"><span class="qb" style="height:${Math.max(x.rev,x.pace*P)/mx*BH}px"><i class="${w>=0?"up":"dn"}" style="height:${x.rev/mx*BH}px"></i><u style="bottom:${x.pace*P/mx*BH}px"></u></span><span class="ql">${x.lab.replace(" 20","·")}${x.part?"*":""}</span></button>`}).join("");
+ $("qprev").disabled=qi===0;$("qnext").disabled=qi===QS.length-1};
+$("qprev").onclick=()=>{if(qi>0){qi--;drawQ()}};$("qnext").onclick=()=>{if(qi<QS.length-1){qi++;drawQ()}};
+$("qhist").addEventListener("click",e=>{const b=e.target.closest("button");if(b){qi=+b.dataset.i;drawQ()}});
+drawQ();
+{const tr=Y.reduce((a,d)=>a+d.ms.reduce((b,m)=>b+m[4]+m[5],0),0),tb=Y.reduce((a,d)=>a+cumS(d)[d.ms.length-1]*d.amt*P,0),tv=pct(tr,tb);
+ const last=Y[Y.length-1];
+ $("toth").innerHTML=`Plant total <span style="font:12px 'Plus Jakarta Sans',sans-serif;color:var(--soft)">Jan 2025 – ${mon(last.ms.length-1)} ${last.y}</span>`;
+ $("tot").innerHTML=`<div><span>Revenue paid</span><b>${usd(tr)}</b></div><div><span>PPA budget</span><b>${usd(tb)}</b></div><div><span>Difference</span><b style="color:${tv>=0?"var(--ok)":"var(--amb)"}">${tv>=0?"▲":"▼"} ${usd(Math.abs(tr-tb))} (${Math.abs(tv).toFixed(1)}%)</b></div>`}
+// --- Selection and extraction replay (values from the reviewed extraction record, I5) ---
+const F=[["seller", "text", "Larkmoor Solar LLC", "found", "found", "accepted", "Preamble, p. 2 · Exhibit A, p. 12"], ["offtaker", "text", "Merrowgate Electric Company", "found", "found", "accepted", "Preamble, p. 2"], ["offtaker_credit_rating", "text", "null", "not stated", "not stated", "accepted", "not in the contract"], ["settlement_type", "enum", "physical", "found", "found", "accepted", "§5.1, p. 6"], ["contract_price", "number · USD/MWh", "$55.00/MWh, fixed", "found", "found", "accepted", "§5.3, p. 6 · §8.1, p. 7"], ["price_escalator", "number · %/yr", "none", "found", "found", "accepted", "§5.3, p. 6 · §12.1, p. 10"], ["environmental_attributes", "rule", "included in the price; transfer with the energy", "found", "found", "accepted", "§5.4, p. 6 · §5.5, p. 6 · Definitions, p. 3"], ["rec_registry", "text", "null", "not stated", "not stated", "accepted", "not in the contract"], ["term_and_start_date", "dates", "2025-01-01 to 2054-12-31 (30 years)", "found", "found", "accepted", "Definitions, p. 3 · §2.2, p. 4 · §2.3, p. 4"], ["contracted_capacity", "number · kW", "5,232 kW (AC)", "found", "found", "accepted", "Definitions, p. 2 · Definitions, p. 3 · Exhibit A, p. 12"], ["quantity_structure", "enum", "entire output", "found", "found", "accepted", "§5.1, p. 6 · Definitions, p. 3"], ["annual_contract_amounts", "schedule · 30 rows", "Exhibit B, 30 years: 12,885.168 … 11,141.904 MWh", "found", "found", "accepted", "Exhibit B, p. 13 · §6.1, p. 6"], ["guaranteed_output", "number · %", "85% a year; two years below = default; no per-MWh damages", "found", "found", "accepted", "§6.2, p. 6 · §6.3, p. 6 · §6.4, p. 6 · §6.8, p. 7 · §10.1(d), p. 9"], ["excess_delivery_ceiling", "number · %", "115%, unless Seller explains the excess", "found", "ambiguous", "corrected", "Definitions, p. 3 · §6.7, p. 7 · §10.1(e), p. 9", "\"Legitimate cause\" is not defined."], ["delivery_point", "text", "point of interconnection", "found", "found", "accepted", "§5.2, p. 6 · Exhibit A, p. 12"], ["metering_point", "text", "buyer's meter at the point of interconnection", "found", "found", "accepted", "§7.1, p. 7 · §7.2, p. 7 · Exhibit A, p. 12"], ["meter_error_adjustment", "period", "±0.5%; agreed period, else half the time since the last test", "found", "ambiguous", "corrected", "§7.4, p. 7 · §7.5, p. 7", "The agreed period comes first; the fallback is not the answer."], ["curtailment_terms", "rule", "counts for the 85% test, unpaid, no hour limit", "found", "found", "accepted", "Definitions, p. 3 · §6.5, p. 6 · §6.5, p. 7"], ["curtailed_energy_calculation", "method", "to be agreed by the Parties; no method set out", "ambiguous", "ambiguous", "accepted", "§6.6, p. 7 · Definitions, p. 3"], ["governing_law", "text", "Georgia law; Georgia courts", "found", "found", "accepted", "§14.1, p. 11 · §14.2, p. 11"], ["credit_support", "money · USD", "only if Seller is not creditworthy: $32,700, then $654,000", "found", "found", "accepted", "§9.1, p. 8 · §9.2, p. 8 · §9.3, p. 8 · §9.4, p. 8 · Exhibit C, p. 14"], ["assignment_change_of_control", "rule", "lender collateral without consent; otherwise Buyer's consent", "found", "found", "accepted", "§13.1, p. 10 · §13.2, p. 10 · §13.3, p. 11 · §13.4, p. 11 · §10.1(k), p. 9"], ["lender_step_in", "rule", "null", "not stated", "not stated", "accepted", "not in the contract"], ["early_termination_payment", "money · USD", "$654,000 + amounts owed; Buyer pays nothing", "found", "found", "accepted", "§10.3, p. 9 · §10.4, p. 9 · §10.5, p. 10"]];
+// Highlight boxes on the real PPA pages: [page, left %, top %, width %, height %], located from the text of ppa/ppa.pdf (SHA-256 bcf1c319...8a28da).
+const HL={"seller":[[2,12.35,17.31,43.46,1.83]],"offtaker":[[2,12.35,13.14,40.61,1.83]],"contracted_capacity":[[2,12.35,83.09,26.49,1.83]],"term_and_start_date":[[3,12.35,25.64,54.55,1.83]],"excess_delivery_ceiling":[[3,12.35,83.22,75.31,1.83],[7,23.86,19.01,42.91,1.83]],"quantity_structure":[[6,65.79,13.46,21.86,1.83],[6,12.35,15.16,6.04,1.83]],"settlement_type":[[6,18.6,15.16,16.48,1.83]],"delivery_point":[[6,38.41,19.33,49.24,1.83]],"contract_price":[[6,42.74,25.2,20.26,1.83]],"price_escalator":[[6,29.12,28.61,43.69,1.83]],"environmental_attributes":[[6,43.08,31.07,44.57,1.83],[6,12.35,32.78,18.38,1.83],[6,27.65,38.65,55.15,1.83]],"guaranteed_output":[[6,79.71,71.67,7.95,1.83],[6,12.35,73.37,7.74,1.83],[6,58.97,80.95,28.68,1.83],[6,12.35,82.65,20.29,1.83],[7,38.95,26.59,48.28,1.83]],"curtailment_terms":[[6,35.17,85.11,52.49,1.83],[6,25.78,88.52,29.43,1.83]],"curtailed_energy_calculation":[[7,29.88,13.14,37.64,1.83]],"metering_point":[[7,26.89,39.91,36.53,1.83]],"meter_error_adjustment":[[7,55.27,54.12,31.96,1.83],[7,63.88,59.23,23.78,1.83],[7,12.35,60.93,20.7,1.83]],"credit_support":[[8,77.49,42.37,10.16,1.83],[8,16.46,44.08,23.39,1.83],[8,75.99,46.54,11.67,1.83],[8,16.46,48.24,22.61,1.83]],"early_termination_payment":[[9,67.38,71.6,20.27,1.83],[9,12.35,73.31,35.07,1.83],[9,42.43,80.88,36.46,1.83]],"assignment_change_of_control":[[10,33.73,69.2,51.82,1.83],[11,30.35,8.98,45.76,1.83]],"governing_law":[[11,29.43,24.0,27.8,1.83]],"annual_contract_amounts":[[13,12.35,26.18,53.55,1.7],[13,12.35,79.28,53.55,1.7]]};
+$("docin").innerHTML=Array.from({length:14},(_,i)=>{const n=i+1,boxes=Object.entries(HL).flatMap(([k,rs])=>rs.filter(r=>r[0]===n).map(r=>`<span class="hl" data-h="${k}" style="left:${r[1]}%;top:${r[2]}%;width:${r[3]}%;height:${r[4]}%"></span>`)).join("");
+ return `<div class="pg2" id="pg${n}"><img src="ppa/p${String(n).padStart(2,"0")}.webp" alt="PPA page ${n} of 14" loading="${n<4?"eager":"lazy"}" width="1020" height="1320">${boxes}</div>`}).join("");
+const steps=$("steps").children;let timer=null,qi2=0,ORDER=[];
+const FV=f=>f[2]==="null"?"missing":f[2];
+let maxStep=0;const setStep=n=>{maxStep=Math.max(maxStep,n);[...steps].forEach((e,i)=>{e.className=i===n?"on":i<=maxStep?"ok":"";e.disabled=i>maxStep;e.setAttribute("aria-current",i===n?"step":"false")})};
+const buildOrder=()=>{const hs=[...document.querySelectorAll("#docin .hl")].map(h=>h.dataset.h);const seen=new Set();ORDER=hs.filter(k=>!seen.has(k)&&seen.add(k)).map(k=>F.find(f=>f[0]===k)).filter(Boolean);
+ F.forEach(f=>{if(!ORDER.includes(f))ORDER.push(f)})};
+const show=f=>{document.querySelectorAll(".hl.now").forEach(e=>e.classList.remove("now"));
+ const hs=document.querySelectorAll(`.hl[data-h="${f[0]}"]`);
+ if(hs.length){hs.forEach(h=>h.classList.add("cited","now"));const v=$("viewer"),h=hs[0];v.scrollTop+=h.getBoundingClientRect().top-v.getBoundingClientRect().top-v.clientHeight*.35;
+   $("found").innerHTML=`<code>${f[0]}</code><b>${FV(f)}</b>`}
+ else $("found").innerHTML=`<code>${f[0]}</code><b style="color:#F0A45C">not stated anywhere in the PPA</b>`};
+let built=false;const review=()=>{clearInterval(timer);if(built){$("dash").hidden=true;$("flow").hidden=false;$("s2").hidden=true;$("s3").hidden=false;setStep(1);return}built=true;document.querySelectorAll(".hl").forEach(h=>{h.classList.remove("now");h.classList.add("cited")});
+ const miss=F.filter(f=>f[2]==="null").length,unc=F.filter(f=>f[4]==="ambiguous").length;$("dsum").textContent=`${F.length} terms read · ${F.length-miss} found, ${unc} of them unclear in the PPA · ${miss} missing`;
+ clearInterval(timer);clearInterval(syncT);["inp1","inp2"].forEach(k=>$(k).classList.add("in"));$("inp2").classList.add("ok");$("inp2s").textContent="hourly, simulated · connected ✓";
+ $("ext").innerHTML=F.map(f=>`<tr><td>${f[0]}</td><td class="v ${f[2]==="null"?"miss":""}" contenteditable="true" spellcheck="false" data-o="${FV(f).replace(/"/g,"&quot;")}">${FV(f)}</td><td class="w">${f[6]}${f[4]==="ambiguous"?'<span class="unc">unclear in the PPA</span>':""}${f[5]==="corrected"?'<div class="cr"><b>Corrected in review:</b> the AI read this as stated; a person marked it unclear in the PPA.</div>':""}</td></tr>`).join("");
+ $("s2").hidden=true;$("s3").hidden=false;setStep(1);$("flow").scrollIntoView({block:"start"})};
+$("ext").addEventListener("input",e=>{const td=e.target.closest("td.v");if(!td)return;const row=td.parentElement;let t=row.querySelector(".ed");
+ const changed=td.textContent.trim()!==td.dataset.o;if(changed&&!t){row.cells[0].insertAdjacentHTML("beforeend",'<span class="ed">edited</span>')}else if(!changed&&t)t.remove()});
+const resetX=()=>{clearInterval(timer);clearInterval(syncT);built=false;maxStep=0;buildOrder();qi2=0;$("skip").hidden=false;$("pf").style.width="0";$("pst").textContent="Reading the PPA…";
+ document.querySelectorAll(".hl").forEach(h=>h.className="hl");$("found").innerHTML="<span>Opening the PDF…</span>";$("viewer").scrollTop=0;
+ $("start").hidden=false;$("xprog").hidden=true;$("viewer").hidden=true;$("sync").hidden=true;$("nx1").hidden=true;
+ $("inp1").className="inp in";$("inp2").className="inp";$("inp2s").textContent="hourly, simulated";
+ $("dash").hidden=true;$("flow").hidden=false;$("s2").hidden=false;$("s3").hidden=true;setStep(0)};
+// Simulated synchronization with the plant's meter feed: 20 months, 14,592 hourly readings (Jan 2025 - Aug 2026, UTC).
+let syncT=null;
+const syncMeter=()=>{const MS=M.map(x=>{const y=+x[0].slice(0,4),m=+x[0].slice(5)-1;return [y,m,(Date.UTC(y,m+1,1)-Date.UTC(y,m,1))/36e5]});
+ const tot=MS.reduce((a,x)=>a+x[2],0);let i=0,hrs=0;$("viewer").hidden=true;$("sync").hidden=false;$("sync").className="sync";$("syf").style.width="0";
+ $("inp2").classList.add("in");$("inp2s").textContent="hourly, simulated · synchronizing…";$("sym").textContent="Connecting…";$("syh").textContent="0 hours";
+ syncT=setInterval(()=>{if(window.PAUSED)return;if(i>=MS.length){clearInterval(syncT);$("sync").classList.add("ok");$("sym").textContent=`Synchronized · Jan 2025 – ${mon(MS[MS.length-1][1])} ${MS[MS.length-1][0]}`;
+   $("inp2").classList.add("ok");$("inp2s").textContent="hourly, simulated · connected ✓";$("nx1").hidden=false;$("nx1").focus({preventScroll:true});return}
+  const [y,m,h]=MS[i++];hrs+=h;$("syf").style.width=(hrs/tot*100)+"%";$("sym").textContent=`Receiving ${mon(m)} ${y}…`;$("syh").textContent=`${n0(hrs)} of ${n0(tot)} hours`},140)};
+const startX=()=>{timer=setInterval(()=>{if(window.PAUSED)return;if(qi2>=ORDER.length){clearInterval(timer);$("pst").textContent="Extraction complete · 24 terms read";$("skip").hidden=true;setTimeout(()=>{if(!$("s2").hidden)syncMeter()},900);return}
+  show(ORDER[qi2]);qi2++;$("pf").style.width=(qi2/ORDER.length*100)+"%";$("pst").textContent=`Reading the PPA… ${qi2} of ${ORDER.length} terms`},600)};
+$("skip").onclick=review;
+$("run").onclick=()=>{$("start").hidden=true;$("xprog").hidden=false;$("viewer").hidden=false;startX()};
+$("nx1").onclick=review;
+$("skipall").onclick=()=>{review();showDash()};
+$("steps").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const n=+b.dataset.s;
+ if(n===0){$("dash").hidden=true;$("flow").hidden=false;$("s2").hidden=false;$("s3").hidden=true;setStep(0)}else if(n===1)review();else showDash()});
+const showDash=()=>{$("flow").hidden=true;$("dash").hidden=false;setStep(2);[...steps][2].className="on";window.scrollTo(0,0);requestAnimationFrame(()=>{draw();drawQ()})};
+$("open").onclick=showDash;
+$("again").onclick=()=>{resetX();window.scrollTo(0,0)};resetX();
+const go=i=>{sl=(i+SL.length)%SL.length;drawSlide(calc())};
+$("prev").onclick=()=>go(sl-1);$("next").onclick=()=>go(sl+1);
+$("dots").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
+document.querySelector('[aria-roledescription=carousel]').addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(sl+1);if(e.key==="ArrowLeft")go(sl-1)});
+let sx=null;document.querySelectorAll(".slide .fig").forEach(f=>{f.addEventListener("touchstart",e=>sx=e.touches[0].clientX,{passive:true});f.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)go(sl+(dx<0?1:-1));sx=null})});
+$("yprev").onclick=$("cprev").onclick=$("sprev").onclick=()=>{if(cy>0){cy--;draw()}};$("ynext").onclick=$("cnext").onclick=$("snext").onclick=()=>{if(cy<Y.length-1){cy++;draw()}};
+
+const ro=new ResizeObserver(()=>draw());ro.observe($("rfig"));ro.observe(document.querySelector(".slide.on .fig")||$("c1"));
+draw();
+})();
+
+// open a collapsed section when a link points inside it
+const openTo=h=>{const t=h&&document.getElementById(h.slice(1));if(!t)return;const d=t.closest("details")||t.querySelector(":scope>details");if(d&&!d.open)d.open=true;t.scrollIntoView({block:"start"})};
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a||a.getAttribute("href").length<2)return;const t=document.getElementById(a.getAttribute("href").slice(1));if(!t||!(t.closest("details")||t.querySelector(":scope>details")))return;e.preventDefault();history.replaceState(null,"",a.getAttribute("href"));openTo(a.getAttribute("href"))});
+if(location.hash)openTo(location.hash);
+</script>
+</body>
+</html>
